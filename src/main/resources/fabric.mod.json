@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "testblock",
+	"version": "${version}",
+	"name": "Test Block",
+	"description": "Test mod that adds a single decorative block. Used to verify the mod build and launch pipeline.",
+	"authors": [
+		"Dakvas"
+	],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dakvas.testblock.TestBlockMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
