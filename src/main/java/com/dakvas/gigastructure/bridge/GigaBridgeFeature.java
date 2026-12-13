@@ -20,14 +20,14 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * A gigantic, perfectly straight arch bridge generated along the X axis in the
- * Giga Bridge world type.
+ * A gigantic, perfectly straight arch bridge along the X axis, generated only
+ * in the Giga Bridge world type.
  *
- * <p>Deck is 31 blocks wide and sits high above the ocean, carried by massive
- * full-width columns and huge semicircular arches between them. Decorated with
- * cornice, parapet railings, fluting, contrasting capitals and keystones, and
- * overhead arch ribs. Built from mixed white blocks; invisible light blocks on
- * the roadway stop hostile spawns.</p>
+ * <p>A 125-block-wide deck rides high above the ocean, carried by massive
+ * 24-wide columns and huge 96-span semicircular arches with open spans between
+ * piers. Decorated with solid white parapets, arch rings, keystones and column
+ * bases/capitals; built from randomly mixed white blocks, with invisible light
+ * blocks on the roadway preventing hostile spawns.</p>
  */
 public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final ResourceKey<NoiseGeneratorSettings> GIGA_OCEAN = ResourceKey.create(
@@ -36,21 +36,19 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	);
 
 	// Bridge dimensions (along the X axis, straight, infinite).
-	private static final int HALF_WIDTH = 15;         // z in [-15, 15] -> 31 blocks wide
-	private static final int DECK_BOTTOM = 82;        // underside of the deck mass
-	private static final int DECK_TOP = 87;           // top of the deck mass
-	private static final int SURFACE = 88;            // walking surface
+	private static final int HALF_WIDTH = 62;          // z in [-62, 62] -> 125 blocks wide
+	private static final int COLUMN_WIDTH = 24;        // massive columns between arches
+	private static final int RADIUS = 48;              // arch radius
+	private static final int SPRING = 70;              // arch springing line (just above the sea)
+	private static final int PERIOD = COLUMN_WIDTH + 2 * RADIUS; // 120
 
-	// Arch rhythm.
-	private static final int PERIOD = 48;             // column + arch, repeating along X
-	private static final int COLUMN_WIDTH = 8;        // massive columns between arches
-	private static final int SPAN = PERIOD - COLUMN_WIDTH; // 40
-	private static final int RADIUS = SPAN / 2;       // 20
-	private static final int SPRING = 64;             // arch springing line (just above the sea)
+	private static final int DECK_BOTTOM = SPRING + RADIUS;      // 118
+	private static final int DECK_TOP = DECK_BOTTOM + 4;         // 122
+	private static final int SURFACE = DECK_TOP + 1;             // 123
 
-	// Overhead ribs across the deck.
-	private static final int RIB_PERIOD = 16;
-	private static final int RIB_RISE = 8;
+	// First and last chunk row the bridge occupies horizontally (z in [-62,62]).
+	private static final int MIN_CHUNK_Z = -4;
+	private static final int MAX_CHUNK_Z = 3;
 
 	// White mixed palette (solid blocks only, no snow/wool).
 	private static final BlockState[] PALETTE = {
@@ -66,12 +64,10 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 
 	private static final BlockState COLUMN_BASE = Blocks.POLISHED_DIORITE.defaultBlockState();
 	private static final BlockState CAPITAL = Blocks.SMOOTH_QUARTZ.defaultBlockState();
-	private static final BlockState PILLAR = Blocks.QUARTZ_PILLAR.defaultBlockState();
-	private static final BlockState SOFFIT = Blocks.SMOOTH_QUARTZ.defaultBlockState();
+	private static final BlockState ARCH_RING = Blocks.SMOOTH_QUARTZ.defaultBlockState();
 	private static final BlockState KEYSTONE = Blocks.QUARTZ_PILLAR.defaultBlockState();
-	private static final BlockState RAIL = Blocks.PALE_OAK_FENCE.defaultBlockState();
-	private static final BlockState COPING = Blocks.SMOOTH_QUARTZ.defaultBlockState();
-	private static final BlockState RIB = Blocks.SMOOTH_QUARTZ.defaultBlockState();
+	private static final BlockState PARAPET = Blocks.QUARTZ_BLOCK.defaultBlockState();
+	private static final BlockState PARAPET_TOP = Blocks.SMOOTH_QUARTZ.defaultBlockState();
 	private static final BlockState LIGHT = Blocks.LIGHT.defaultBlockState();
 
 	public GigaBridgeFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -91,8 +87,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		BlockPos origin = context.origin();
 		int chunkX = origin.getX() >> 4;
 		int chunkZ = origin.getZ() >> 4;
-		// The bridge occupies chunk rows z=-1 and z=0 (31 blocks, z in [-15,15]).
-		if (chunkZ != -1 && chunkZ != 0) {
+		if (chunkZ < MIN_CHUNK_Z || chunkZ > MAX_CHUNK_Z) {
 			return false;
 		}
 
@@ -104,39 +99,37 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		for (int localX = 0; localX < 16; localX++) {
 			int gx = (chunkX << 4) + localX;
 			int r = Math.floorMod(gx, PERIOD);
+			boolean column = r < COLUMN_WIDTH;
 
 			for (int localZ = 0; localZ < 16; localZ++) {
 				int z = (chunkZ << 4) + localZ;
-				if (Math.abs(z) > HALF_WIDTH) {
+				int az = Math.abs(z);
+				if (az > HALF_WIDTH) {
 					continue;
 				}
 
-				// --- Deck mass (every column and arch). ---
+				// Deck mass (over columns and arches alike).
 				for (int y = DECK_BOTTOM; y <= DECK_TOP; y++) {
 					set(pos, level, gx, y, z, palette(gx, y, z));
 				}
-				// Walking surface + edge coping + railing.
-				if (Math.abs(z) == HALF_WIDTH) {
-					set(pos, level, gx, SURFACE, z, COPING);
-					set(pos, level, gx, SURFACE + 1, z, RAIL);
+
+				// Roadway, parapet and light.
+				if (az == HALF_WIDTH) {
+					set(pos, level, gx, SURFACE, z, PARAPET);
+					set(pos, level, gx, SURFACE + 1, z, PARAPET);
+					set(pos, level, gx, SURFACE + 2, z, PARAPET_TOP);
 				} else {
 					set(pos, level, gx, SURFACE, z, palette(gx, SURFACE, z));
-					// Invisible light just above the roadway to stop spawns.
 					set(pos, level, gx, SURFACE + 1, z, LIGHT);
 				}
 
 				int seabed = safeFloorHeight(level, gx, z, minY);
 
-				if (r < COLUMN_WIDTH) {
+				if (column) {
 					buildColumn(pos, level, gx, z, seabed);
 				} else {
 					buildArch(pos, level, gx, z, r, seabed);
 				}
-			}
-
-			// --- Overhead arch ribs (vertical arches on top). ---
-			if (Math.floorMod(gx, RIB_PERIOD) == 0) {
-				buildRib(pos, level, gx);
 			}
 		}
 		return true;
@@ -144,15 +137,14 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 
 	private static void buildColumn(BlockPos.MutableBlockPos pos, WorldGenLevel level, int gx, int z, int seabed) {
 		int top = DECK_BOTTOM - 1;
-		int baseTop = seabed + 2;
+		int baseTop = Math.min(seabed + 2, top);
+		int capitalBottom = Math.max(seabed + 1, DECK_BOTTOM - 3);
 		for (int y = seabed + 1; y <= top; y++) {
 			BlockState state;
 			if (y <= baseTop) {
 				state = COLUMN_BASE;
-			} else if (y >= CAPITAL_Y()) {
+			} else if (y >= capitalBottom) {
 				state = CAPITAL;
-			} else if (isFlute(z)) {
-				state = PILLAR;
 			} else {
 				state = palette(gx, y, z);
 			}
@@ -161,50 +153,23 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	}
 
 	private static void buildArch(BlockPos.MutableBlockPos pos, WorldGenLevel level, int gx, int z, int r, int seabed) {
-		int u = r - COLUMN_WIDTH;                 // 0..SPAN-1
-		double d = Math.abs(u - (SPAN - 1) * 0.5);
+		int span = 2 * RADIUS;
+		int u = r - COLUMN_WIDTH;                       // 0..span-1
+		double d = Math.abs(u - (span - 1) * 0.5);
 		double h = Math.sqrt(Math.max(0.0, (double) RADIUS * RADIUS - d * d));
-		int soffit = SPRING + (int) Math.floor(h);
-		int solidFrom = Math.min(soffit, DECK_BOTTOM - 1);
-		if (solidFrom < seabed + 1) {
-			solidFrom = seabed + 1;
-		}
+		int ringY = SPRING + (int) Math.floor(h);       // center of the arch ring
 
-		for (int y = solidFrom; y <= DECK_BOTTOM - 1; y++) {
-			BlockState state;
-			if (y == soffit) {
-				state = (d <= 1.0) ? KEYSTONE : SOFFIT;
-			} else {
-				state = palette(gx, y, z);
-			}
+		// Arch ring (reads as the curve), with a keystone at the crown.
+		for (int y = Math.max(ringY - 1, seabed + 1); y <= Math.min(ringY, DECK_BOTTOM - 2); y++) {
+			BlockState state = (d <= 1.0) ? KEYSTONE : ARCH_RING;
 			set(pos, level, gx, y, z, state);
 		}
-	}
 
-	private static void buildRib(BlockPos.MutableBlockPos pos, WorldGenLevel level, int gx) {
-		for (int zu = 0; zu <= HALF_WIDTH; zu++) {
-			double t = (double) zu / HALF_WIDTH;
-			int height = 1 + (int) Math.round(RIB_RISE * (1.0 - t * t));
-			int apex = SURFACE + 1 + height;
-			for (int y = SURFACE + 1; y <= apex; y++) {
-				BlockState state = (zu == 0) ? KEYSTONE : RIB;
-				if (zu == 0) {
-					set(pos, level, gx, y, 0, state);
-				} else {
-					set(pos, level, gx, y, zu, state);
-					set(pos, level, gx, y, -zu, state);
-				}
-			}
+		// Spandrel above the ring up to the deck.
+		int spandrelFrom = Math.max(ringY + 1, seabed + 1);
+		for (int y = spandrelFrom; y <= DECK_BOTTOM - 1; y++) {
+			set(pos, level, gx, y, z, palette(gx, y, z));
 		}
-	}
-
-	private static int CAPITAL_Y() {
-		return DECK_BOTTOM - 3;
-	}
-
-	private static boolean isFlute(int z) {
-		int az = Math.abs(z);
-		return az % 4 == 0;
 	}
 
 	private static void set(BlockPos.MutableBlockPos pos, WorldGenLevel level, int x, int y, int z, BlockState state) {
