@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "gigastructure",
+	"version": "${version}",
+	"name": "Giga Structure",
+	"description": "Generates gigantic multi-chunk structures. Scaffold branch: naming, packages and build only.",
+	"authors": [
+		"Dakvas"
+	],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dakvas.gigastructure.GigaStructureMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
