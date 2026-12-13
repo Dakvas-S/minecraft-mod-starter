@@ -48,10 +48,9 @@ The mod jar is written to `build/libs/gigastructure-0.1.0.jar`.
 
 ## Branch workflow
 
-- `main` — shared repository files (README, `.gitignore`, notes)
-- `mod/giga-structure` — stable branch of this mod
-- `mod/giga-structure-dev` — development branch of this mod
-- `test/test-block` — pipeline test with a single test block
+- `main` — the mod itself, always in a working state
+- feature work happens on short-lived branches merged back into `main`
+- `archive/test-block-1.0.0` — tag with the pipeline test mod (Test Block)
 
-Commit on `mod/giga-structure-dev`, then merge into `mod/giga-structure` at
-milestones.
+The Test Block mod was used to verify build, install and launch; it lives in the
+tag above and in the game instance, not in `main`.
