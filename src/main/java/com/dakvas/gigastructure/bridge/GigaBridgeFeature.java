@@ -46,6 +46,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final int ARCH_RISE = 14;
 	private static final int TRANSVERSE_RISE = 12;
 	private static final int ARCH_HALF_BAND = 5;
+	private static final int FILLET = 8;
 	private static final int[] COLUMN_Z = {-57, 0, 57};
 
 	private static final int SPIRE_Z = 57;
@@ -188,11 +189,11 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			}
 		}
 
-		// Transverse arches between the column rows, along the pier plane.
-		if (Math.abs(dx) <= 1) {
-			int span = COLUMN_Z[COLUMN_Z.length - 1];
-			double t = (double) Math.abs(z) / span;
-			int ring = ARCH_SPRING + (int) Math.round(TRANSVERSE_RISE * Math.sin(Math.PI * t));
+		// Transverse arches between the column rows, across the full pier thickness.
+		int span = COLUMN_Z[COLUMN_Z.length - 1];
+		if (Math.abs(z) <= span) {
+			double tt = (double) Math.abs(z) / span;
+			int ring = ARCH_SPRING + (int) Math.round(TRANSVERSE_RISE * Math.sin(Math.PI * tt));
 			for (int y = Math.max(ring, ground + 1); y <= DECK_BOTTOM - 1; y++) {
 				BlockState state = (y == ring) ? CAPITAL : palette(gx, y, z);
 				put(built, level, pos, lx, lz, gx, y, z, state);
@@ -205,27 +206,33 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		int u = r - COL_BODY;
 		double t = (double) u / (ARCH_SPAN - 1);
 		int ring = ARCH_SPRING + (int) Math.round(ARCH_RISE * Math.sin(Math.PI * t));
-		boolean springing = u <= 1 || u >= ARCH_SPAN - 2;
 		boolean crown = u == ARCH_SPAN / 2;
+
+		// Smooth fillet where the longitudinal arch meets the transverse arch.
+		int bottom = ring;
+		int edge = Math.min(u, ARCH_SPAN - 1 - u);
+		if (edge < FILLET) {
+			int span = COLUMN_Z[COLUMN_Z.length - 1];
+			double tt = (double) Math.min(Math.abs(z), span) / span;
+			int transverse = ARCH_SPRING + (int) Math.round(TRANSVERSE_RISE * Math.sin(Math.PI * tt));
+			double s = (edge + 1.0) / (FILLET + 1.0);
+			bottom = (int) Math.round(transverse + (ring - transverse) * s);
+		}
 
 		for (int zc : COLUMN_Z) {
 			if (Math.abs(z - zc) > ARCH_HALF_BAND) {
 				continue;
 			}
-			int from = springing ? ring - 2 : ring - 1;
-			for (int y = Math.max(from, ground + 1); y <= Math.min(ring, DECK_BOTTOM); y++) {
+			for (int y = Math.max(bottom, ground + 1); y <= DECK_BOTTOM - 1; y++) {
 				BlockState state;
-				if (springing) {
-					state = CAPITAL;
-				} else if (crown && y == ring) {
+				if (crown && y == bottom) {
 					state = KEYSTONE;
+				} else if (edge == 0 && y <= bottom + 1) {
+					state = CAPITAL;
 				} else {
 					state = palette(gx, y, z);
 				}
 				put(built, level, pos, lx, lz, gx, y, z, state);
-			}
-			for (int y = Math.max(ring + 1, ground + 1); y <= DECK_BOTTOM - 1; y++) {
-				put(built, level, pos, lx, lz, gx, y, z, palette(gx, y, z));
 			}
 		}
 	}
