@@ -199,20 +199,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 				put(built, level, pos, lx, lz, gx, y, z, state);
 			}
 		}
-
-		// Rounded shoulder where the column meets both arches (quarter-sphere fillet).
-		for (int y = ARCH_SPRING - 5; y <= ARCH_SPRING; y++) {
-			int d = ARCH_SPRING - y;
-			int radius = COL_RADIUS + (int) Math.round(d * 0.8);
-			for (int zc : COLUMN_Z) {
-				int dz = z - zc;
-				if (dx * dx + dz * dz > radius * radius) {
-					continue;
-				}
-				BlockState state = (y == ARCH_SPRING) ? CAPITAL : palette(gx, y, z);
-				put(built, level, pos, lx, lz, gx, y, z, state);
-			}
-		}
 	}
 
 	private static void buildArch(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
