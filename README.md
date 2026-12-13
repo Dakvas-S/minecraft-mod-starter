@@ -1,34 +1,57 @@
-# Minecraft Mod Starter
+# Giga Structure
 
-Starter repository for a Minecraft mod project.
+Fabric mod for Minecraft 26.1.2 that generates gigantic multi-chunk structures.
 
-## Overview
+This branch contains the **scaffold**: build setup, mod metadata, package layout
+and the canonical structure names. Generation code is developed on
+`mod/giga-structure-dev`.
 
-This repository is a clean starting point for developing a Minecraft mod.
-It only contains the basics so the project structure can grow around the
-mod loader and Minecraft version you choose.
+## Planned structures
 
-## Planned stack
+| ID | Class (planned) | Notes |
+| --- | --- | --- |
+| `gigastructure:giga_tower` | `structure/GigaTowerStructure` | vertical mega-structure |
+| `gigastructure:giga_vault` | `structure/GigaVaultStructure` | underground vault complex |
+| `gigastructure:giga_bridge` | `structure/GigaBridgeStructure` | bridge across terrain |
+| `gigastructure:giga_forge` | `structure/GigaForgeStructure` | industrial forge |
 
-- Java (mod loader to be chosen: NeoForge, Forge or Fabric)
-- Gradle build
-- IntelliJ IDEA / Eclipse as the IDE
+Names live in `com.dakvas.gigastructure.structure.GigaStructures`.
 
-## Getting started
-
-1. Pick a Minecraft version and mod loader.
-2. Add the loader's Gradle plugin and dependencies.
-3. Create the mod source set under `src/main/java`.
-4. Add resources (mod metadata, assets, data) under `src/main/resources`.
-
-## Repository layout
+## Package layout
 
 ```
-.
-├── README.md
-└── .gitignore
+com.dakvas.gigastructure
+├── GigaStructureMod.java     entry point
+└── structure/
+    └── GigaStructures.java   structure IDs
 ```
 
-## License
+Planned additions on the dev branch:
 
-Not decided yet.
+```
+com.dakvas.gigastructure
+├── structure/                one class per structure
+├── worldgen/                 structure types, placement, biomes
+├── config/                   mod settings
+└── util/                     NBT loading, block palettes
+```
+
+## Build
+
+Requires JDK 25.
+
+```sh
+./gradlew build
+```
+
+The mod jar is written to `build/libs/gigastructure-0.1.0.jar`.
+
+## Branch workflow
+
+- `main` — shared repository files (README, `.gitignore`, notes)
+- `mod/giga-structure` — stable branch of this mod
+- `mod/giga-structure-dev` — development branch of this mod
+- `test/test-block` — pipeline test with a single test block
+
+Commit on `mod/giga-structure-dev`, then merge into `mod/giga-structure` at
+milestones.
