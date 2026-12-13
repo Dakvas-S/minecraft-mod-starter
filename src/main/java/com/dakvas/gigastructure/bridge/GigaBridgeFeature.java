@@ -38,11 +38,11 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final int DECK_TOP = 121;
 	private static final int SURFACE = 122;
 
-	private static final int COL_PERIOD = 32;
+	private static final int COL_PERIOD = 64;
 	private static final int COL_RADIUS = 6;
 	private static final int COL_BODY = 2 * COL_RADIUS;          // 12
 	private static final int ARCH_SPAN = COL_PERIOD - COL_BODY;  // 20
-	private static final int ARCH_SPRING = 96;
+	private static final int ARCH_SPRING = 80;
 	private static final int ARCH_RADIUS = ARCH_SPAN / 2;        // 10
 	private static final int ARCH_HALF_BAND = 5;
 	private static final int[] COLUMN_Z = {-57, 0, 57};
@@ -52,7 +52,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final int SPIRE_HEIGHT = 54;
 	private static final int SPIRE_TOP_Y = SPIRE_BASE_Y + SPIRE_HEIGHT; // 159
 	private static final int SPIRE_RADIUS = 3;
-	private static final int CHAIN_SAG = 4;
+	private static final int CHAIN_SAG = 5;
 
 	private static final int LIGHT_HEIGHT = 192;
 
