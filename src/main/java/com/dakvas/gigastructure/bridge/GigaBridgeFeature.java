@@ -47,7 +47,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final int TRANSVERSE_RISE = 12;
 	private static final int ARCH_HALF_BAND = 5;
 	private static final int FILLET = 8;
-	private static final int COVE_STEPS = 6;
 	private static final int[] COLUMN_Z = {-57, 0, 57};
 
 	private static final int SPIRE_Z = 57;
@@ -136,37 +135,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			}
 		}
 
-		// Smooth cove under the deck: grow a rounded transition from the walls into
-		// the ceiling so the inner corner no longer reads as a hard cube edge.
-		boolean[][] solid = new boolean[16][16];
-		for (int lx = 0; lx < 16; lx++) {
-			for (int lz = 0; lz < 16; lz++) {
-				solid[lx][lz] = built[lx][lz][DECK_BOTTOM - 1];
-			}
-		}
-		for (int step = 1; step <= COVE_STEPS; step++) {
-			int y = DECK_BOTTOM - step;
-			boolean[][] add = new boolean[16][16];
-			for (int lx = 0; lx < 16; lx++) {
-				for (int lz = 0; lz < 16; lz++) {
-					if (!solid[lx][lz] && !built[lx][lz][y] && hasSolidNeighbourXZ(solid, lx, lz)) {
-						add[lx][lz] = true;
-					}
-				}
-			}
-			for (int lx = 0; lx < 16; lx++) {
-				for (int lz = 0; lz < 16; lz++) {
-					if (!add[lx][lz]) {
-						continue;
-					}
-					int gx = (chunkX << 4) + lx;
-					int z = (chunkZ << 4) + lz;
-					put(built, level, pos, lx, lz, gx, y, z, palette(gx, y, z));
-					solid[lx][lz] = true;
-				}
-			}
-		}
-
 		// Wrap every exposed face of the bridge in invisible light.
 		for (int y = 0; y < LIGHT_HEIGHT; y++) {
 			for (int lx = 0; lx < 16; lx++) {
@@ -228,6 +196,20 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			int ring = ARCH_SPRING + (int) Math.round(TRANSVERSE_RISE * Math.sin(Math.PI * tt));
 			for (int y = Math.max(ring, ground + 1); y <= DECK_BOTTOM - 1; y++) {
 				BlockState state = (y == ring) ? CAPITAL : palette(gx, y, z);
+				put(built, level, pos, lx, lz, gx, y, z, state);
+			}
+		}
+
+		// Rounded shoulder where the column meets both arches (quarter-sphere fillet).
+		for (int y = ARCH_SPRING - 5; y <= ARCH_SPRING; y++) {
+			int d = ARCH_SPRING - y;
+			int radius = COL_RADIUS + (int) Math.round(d * 0.8);
+			for (int zc : COLUMN_Z) {
+				int dz = z - zc;
+				if (dx * dx + dz * dz > radius * radius) {
+					continue;
+				}
+				BlockState state = (y == ARCH_SPRING) ? CAPITAL : palette(gx, y, z);
 				put(built, level, pos, lx, lz, gx, y, z, state);
 			}
 		}
@@ -311,14 +293,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		if (lz < 15 && built[lx][lz + 1][y]) return true;
 		if (y > 0 && built[lx][lz][y - 1]) return true;
 		if (y < LIGHT_HEIGHT - 1 && built[lx][lz][y + 1]) return true;
-		return false;
-	}
-
-	private static boolean hasSolidNeighbourXZ(boolean[][] solid, int lx, int lz) {
-		if (lx > 0 && solid[lx - 1][lz]) return true;
-		if (lx < 15 && solid[lx + 1][lz]) return true;
-		if (lz > 0 && solid[lx][lz - 1]) return true;
-		if (lz < 15 && solid[lx][lz + 1]) return true;
 		return false;
 	}
 
