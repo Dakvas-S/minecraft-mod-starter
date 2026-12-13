@@ -55,9 +55,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final int SPIRE_RADIUS = 3;
 	private static final int CHAIN_SAG = 5;
 
-	private static final int PROW_RADIUS = 6;
-	private static final int PROW_DEPTH = 6;
-
 	private static final int LIGHT_HEIGHT = 192;
 
 	private static final BlockState[] PALETTE = {
@@ -94,7 +91,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		BlockPos origin = context.origin();
 		int chunkX = origin.getX() >> 4;
 		int chunkZ = origin.getZ() >> 4;
-		if (chunkZ < -(HALF_WIDTH + PROW_DEPTH) / 16 - 1 || chunkZ > (HALF_WIDTH + PROW_DEPTH) / 16) {
+		if (chunkZ < -(HALF_WIDTH / 16) - 1 || chunkZ > HALF_WIDTH / 16) {
 			return false;
 		}
 
@@ -117,16 +114,10 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 
 			for (int lz = 0; lz < 16; lz++) {
 				int z = (chunkZ << 4) + lz;
-				int az = Math.abs(z);
-				if (az > HALF_WIDTH + PROW_DEPTH) {
+				if (Math.abs(z) > HALF_WIDTH) {
 					continue;
 				}
 				int ground = floor[lx][lz];
-
-				if (az > HALF_WIDTH) {
-					buildProw(built, level, pos, lx, lz, gx, z, ground);
-					continue;
-				}
 
 				for (int y = DECK_BOTTOM; y <= DECK_TOP; y++) {
 					put(built, level, pos, lx, lz, gx, y, z, palette(gx, y, z));
@@ -185,10 +176,8 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 				BlockState state;
 				boolean forced = !solid && inArchBand && y >= ARCH_SPRING;
 				if (forced) {
-					state = (y <= ARCH_SPRING + 1) ? CAPITAL : palette(gx, y, z);
+					state = palette(gx, y, z);
 				} else if (flared) {
-					state = CAPITAL;
-				} else if (inArchBand && y == ARCH_SPRING) {
 					state = CAPITAL;
 				} else if (Math.floorMod(z, 4) == 0) {
 					state = PILLAR;
@@ -238,36 +227,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			for (int y = Math.max(ring + 1, ground + 1); y <= DECK_BOTTOM - 1; y++) {
 				put(built, level, pos, lx, lz, gx, y, z, palette(gx, y, z));
 			}
-		}
-	}
-
-	private static void buildProw(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
-			int lx, int lz, int gx, int z, int ground) {
-		int center = nearestColumnCenter(gx);
-		int dx = gx - center;
-		if (Math.abs(dx) > PROW_RADIUS) {
-			return;
-		}
-		int depth = Math.abs(z) - HALF_WIDTH;
-		if (depth < 1 || depth > PROW_DEPTH) {
-			return;
-		}
-		double halfWidth = Math.sqrt((double) PROW_RADIUS * PROW_RADIUS - depth * depth);
-		if (Math.abs(dx) > halfWidth) {
-			return;
-		}
-		int top = DECK_BOTTOM - 1 - Math.max(0, depth - 3);
-
-		for (int y = ground + 1; y <= top; y++) {
-			BlockState state;
-			if (y >= DECK_BOTTOM - 3) {
-				state = CAPITAL;
-			} else if (Math.floorMod(z, 4) == 0) {
-				state = PILLAR;
-			} else {
-				state = palette(gx, y, z);
-			}
-			put(built, level, pos, lx, lz, gx, y, z, state);
 		}
 	}
 
