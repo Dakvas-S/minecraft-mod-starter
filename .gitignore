@@ -1,0 +1,44 @@
+# Build output
+build/
+out/
+bin/
+target/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Gradle
+.gradle/
+!gradle-wrapper.jar
+gradle-app.setting
+.gradletasknamecache
+
+# Minecraft run directories
+run/
+runs/
+logs/
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+
+# IDE - VS Code
+.vscode/
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local environment
+.env
+.env.*
+*.log
