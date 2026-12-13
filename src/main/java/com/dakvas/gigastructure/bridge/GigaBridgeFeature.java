@@ -22,10 +22,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * A gigantic, perfectly straight arcade bridge along the X axis, generated only
  * in the Giga Bridge world type.
  *
- * <p>The 125-wide deck is carried by three rows of round columns; neighbouring
- * columns are joined by large arches. Above the deck, small towers rise over the
- * columns and are joined by small arches, forming an ornamental gallery. Every
- * exposed surface of the bridge is wrapped in invisible light blocks.</p>
+ * <p>The 125-wide deck is carried by three rows of round columns joined by
+ * large arches. On top, above the outer column rows, tall round spires taper to
+ * a point, and their tips are linked by thin sagging chains of white blocks.
+ * Every exposed surface is wrapped in invisible light blocks.</p>
  */
 public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	private static final ResourceKey<NoiseGeneratorSettings> GIGA_OCEAN = ResourceKey.create(
@@ -33,29 +33,28 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			Identifier.fromNamespaceAndPath(GigaStructureMod.MOD_ID, "giga_ocean")
 	);
 
-	private static final int HALF_WIDTH = 62;                 // deck z in [-62, 62]
+	private static final int HALF_WIDTH = 62;
 	private static final int DECK_BOTTOM = 118;
 	private static final int DECK_TOP = 121;
 	private static final int SURFACE = 122;
 
 	private static final int COL_PERIOD = 32;
 	private static final int COL_RADIUS = 6;
-	private static final int COL_BODY = 2 * COL_RADIUS;       // 12
-	private static final int ARCH_SPAN = COL_PERIOD - COL_BODY; // 20
+	private static final int COL_BODY = 2 * COL_RADIUS;          // 12
+	private static final int ARCH_SPAN = COL_PERIOD - COL_BODY;  // 20
 	private static final int ARCH_SPRING = 96;
-	private static final int ARCH_RADIUS = ARCH_SPAN / 2;     // 10
-	private static final int ARCH_HALF_BAND = 5;              // arch band in Z
+	private static final int ARCH_RADIUS = ARCH_SPAN / 2;        // 10
+	private static final int ARCH_HALF_BAND = 5;
 	private static final int[] COLUMN_Z = {-57, 0, 57};
 
-	private static final int PARAPET_TOP = 125;
-	private static final int TOWER_Z = 61;
-	private static final int TOWER_TOP = 132;
-	private static final int CORNICE_Y = TOWER_TOP + 1;
-	private static final int SPIRE_TOP = CORNICE_Y + 3;
-	private static final int SMALL_ARCH_BASE = TOWER_TOP - 1;
-	private static final int SMALL_ARCH_RISE = 6;
+	private static final int SPIRE_Z = 57;
+	private static final int SPIRE_BASE_Y = SURFACE + 1;         // 123
+	private static final int SPIRE_HEIGHT = 36;
+	private static final int SPIRE_TOP_Y = SPIRE_BASE_Y + SPIRE_HEIGHT; // 159
+	private static final int SPIRE_RADIUS = 5;
+	private static final int CHAIN_SAG = 4;
 
-	private static final int LIGHT_HEIGHT = 160;
+	private static final int LIGHT_HEIGHT = 168;
 
 	private static final BlockState[] PALETTE = {
 			Blocks.POLISHED_DIORITE.defaultBlockState(),
@@ -68,12 +67,10 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 	};
 	private static final int[] WEIGHTS = {4, 3, 2, 2, 2, 2, 1};
 
-	private static final BlockState CORNICE = Blocks.SMOOTH_QUARTZ.defaultBlockState();
 	private static final BlockState CAPITAL = Blocks.SMOOTH_QUARTZ.defaultBlockState();
 	private static final BlockState PILLAR = Blocks.QUARTZ_PILLAR.defaultBlockState();
 	private static final BlockState KEYSTONE = Blocks.QUARTZ_PILLAR.defaultBlockState();
-	private static final BlockState PARAPET = Blocks.QUARTZ_BLOCK.defaultBlockState();
-	private static final BlockState RAIL_SLAB = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
+	private static final BlockState CHAIN = Blocks.WHITE_CONCRETE.defaultBlockState();
 	private static final BlockState LIGHT = Blocks.LIGHT.defaultBlockState();
 
 	public GigaBridgeFeature(Codec<NoneFeatureConfiguration> codec) {
@@ -101,7 +98,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		boolean[][][] built = new boolean[16][16][LIGHT_HEIGHT];
 
-		// Seabed first: placing the deck would otherwise corrupt the heightmap readings.
+		// Seabed first: deck blocks would otherwise corrupt the heightmap readings.
 		int[][] floor = new int[16][16];
 		for (int lx = 0; lx < 16; lx++) {
 			for (int lz = 0; lz < 16; lz++) {
@@ -112,7 +109,6 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		for (int lx = 0; lx < 16; lx++) {
 			int gx = (chunkX << 4) + lx;
 			int r = Math.floorMod(gx, COL_PERIOD);
-			int columnStartX = gx - r;
 			boolean inColumn = r < COL_BODY;
 
 			for (int lz = 0; lz < 16; lz++) {
@@ -122,24 +118,10 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 				}
 				int ground = floor[lx][lz];
 
-				// Deck body.
 				for (int y = DECK_BOTTOM; y <= DECK_TOP; y++) {
 					put(built, level, pos, lx, lz, gx, y, z, palette(gx, y, z));
 				}
-
-				// Roadway, parapet and balustrade.
-				if (Math.abs(z) == HALF_WIDTH) {
-					put(built, level, pos, lx, lz, gx, SURFACE, z, PARAPET);
-					put(built, level, pos, lx, lz, gx, SURFACE + 1, z, PARAPET);
-					if (Math.floorMod(gx, 4) == 0) {
-						put(built, level, pos, lx, lz, gx, SURFACE + 2, z, PILLAR);
-						put(built, level, pos, lx, lz, gx, SURFACE + 3, z, PILLAR);
-					} else {
-						put(built, level, pos, lx, lz, gx, SURFACE + 2, z, RAIL_SLAB);
-					}
-				} else {
-					put(built, level, pos, lx, lz, gx, SURFACE, z, palette(gx, SURFACE, z));
-				}
+				put(built, level, pos, lx, lz, gx, SURFACE, z, palette(gx, SURFACE, z));
 
 				if (inColumn) {
 					buildColumn(built, level, pos, lx, lz, gx, z, ground);
@@ -147,8 +129,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 					buildArch(built, level, pos, lx, lz, gx, z, r, ground);
 				}
 
-				// Ornamental towers and small arches above the parapet.
-				buildOrnament(built, level, pos, lx, lz, gx, z);
+				buildSpire(built, level, pos, lx, lz, gx, z);
 			}
 		}
 
@@ -156,14 +137,11 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		for (int y = 0; y < LIGHT_HEIGHT; y++) {
 			for (int lx = 0; lx < 16; lx++) {
 				for (int lz = 0; lz < 16; lz++) {
-					if (built[lx][lz][y]) {
+					if (built[lx][lz][y] || !hasBuiltNeighbour(built, lx, lz, y)) {
 						continue;
 					}
 					int gx = (chunkX << 4) + lx;
 					int z = (chunkZ << 4) + lz;
-					if (!hasBuiltNeighbour(built, lx, lz, y)) {
-						continue;
-					}
 					pos.set(gx, y, z);
 					if (level.getBlockState(pos).isAir()) {
 						level.setBlock(pos, LIGHT, 2);
@@ -175,28 +153,18 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		return true;
 	}
 
-	private static boolean hasBuiltNeighbour(boolean[][][] built, int lx, int lz, int y) {
-		if (lx > 0 && built[lx - 1][lz][y]) return true;
-		if (lx < 15 && built[lx + 1][lz][y]) return true;
-		if (lz > 0 && built[lx][lz - 1][y]) return true;
-		if (lz < 15 && built[lx][lz + 1][y]) return true;
-		if (y > 0 && built[lx][lz][y - 1]) return true;
-		if (y < LIGHT_HEIGHT - 1 && built[lx][lz][y + 1]) return true;
-		return false;
-	}
-
 	private static void buildColumn(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
 			int lx, int lz, int gx, int z, int ground) {
 		int top = DECK_BOTTOM - 1;
 		int baseTop = Math.min(ground + 3, top);
 		int capitalBottom = Math.max(ground + 1, DECK_BOTTOM - 4);
+		int dx = gx - nearestColumnCenter(gx);
 
 		for (int y = ground + 1; y <= top; y++) {
 			boolean flared = y <= baseTop || y >= capitalBottom;
 			int radius = flared ? COL_RADIUS + 2 : COL_RADIUS;
 			for (int zc : COLUMN_Z) {
 				int dz = z - zc;
-				int dx = gx - nearestColumnCenter(gx);
 				if (dx * dx + dz * dz > radius * radius) {
 					continue;
 				}
@@ -204,7 +172,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 				if (flared) {
 					state = CAPITAL;
 				} else if (Math.floorMod(z, 4) == 0) {
-					state = PILLAR;   // fluting
+					state = PILLAR;
 				} else {
 					state = palette(gx, y, z);
 				}
@@ -215,7 +183,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 
 	private static void buildArch(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
 			int lx, int lz, int gx, int z, int r, int ground) {
-		int u = r - COL_BODY;                                // 0..ARCH_SPAN-1
+		int u = r - COL_BODY;
 		double d = Math.abs(u - (ARCH_SPAN - 1) * 0.5);
 		double h = Math.sqrt(Math.max(0.0, (double) ARCH_RADIUS * ARCH_RADIUS - d * d));
 		int ring = ARCH_SPRING + (int) Math.floor(h);
@@ -234,38 +202,49 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		}
 	}
 
-	private static void buildOrnament(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
+	private static void buildSpire(boolean[][][] built, WorldGenLevel level, BlockPos.MutableBlockPos pos,
 			int lx, int lz, int gx, int z) {
-		if (Math.abs(Math.abs(z) - TOWER_Z) > 1) {
-			return;
-		}
 		int center = nearestColumnCenter(gx);
-		int phase = Math.floorMod(gx - center, COL_PERIOD);
+		int dx = gx - center;
 
-		// Tower body above the deck edge (3x3 footprint).
-		if (Math.abs(gx - center) <= 1) {
-			for (int y = SURFACE + 1; y <= TOWER_TOP; y++) {
-				put(built, level, pos, lx, lz, gx, y, z, y == TOWER_TOP - 1 ? PILLAR : PARAPET);
-			}
-			put(built, level, pos, lx, lz, gx, CORNICE_Y, z, CORNICE);
-			if (gx == center && Math.abs(z) == TOWER_Z) {
-				for (int y = CORNICE_Y + 1; y <= SPIRE_TOP; y++) {
-					put(built, level, pos, lx, lz, gx, y, z, y == SPIRE_TOP ? KEYSTONE : PILLAR);
+		if (Math.abs(dx) <= SPIRE_RADIUS) {
+			for (int sign = -1; sign <= 1; sign += 2) {
+				int zc = sign * SPIRE_Z;
+				int dz = z - zc;
+				if (Math.abs(dz) > SPIRE_RADIUS) {
+					continue;
+				}
+				for (int y = SPIRE_BASE_Y; y <= SPIRE_TOP_Y; y++) {
+					double t = (double) (y - SPIRE_BASE_Y) / SPIRE_HEIGHT;
+					double radius = SPIRE_RADIUS * Math.pow(1.0 - t, 0.85);
+					if (dx * dx + dz * dz > radius * radius) {
+						continue;
+					}
+					BlockState state = (y == SPIRE_TOP_Y) ? KEYSTONE : palette(gx, y, z);
+					put(built, level, pos, lx, lz, gx, y, z, state);
 				}
 			}
-			return;
 		}
 
-		if (Math.abs(z) != TOWER_Z) {
-			return;
+		// Thin chain linking neighbouring spire tips.
+		if (Math.abs(z) == SPIRE_Z) {
+			int nearestTip = Math.floorDiv(gx - 6 + 16, COL_PERIOD) * COL_PERIOD + 6;
+			int distance = Math.abs(gx - nearestTip);
+			if (distance > 1) {
+				int y = (int) Math.round(SPIRE_TOP_Y - CHAIN_SAG * Math.sin(Math.PI * distance / (double) COL_PERIOD));
+				put(built, level, pos, lx, lz, gx, y, z, CHAIN);
+			}
 		}
+	}
 
-		// Small arch joining neighbouring towers.
-		int distance = Math.min(phase, COL_PERIOD - phase);   // 0..16 from tower
-		int height = (int) Math.round(SMALL_ARCH_RISE * Math.sin(Math.PI * distance / (double) COL_PERIOD));
-		for (int y = SMALL_ARCH_BASE; y <= SMALL_ARCH_BASE + height; y++) {
-			put(built, level, pos, lx, lz, gx, y, z, y == SMALL_ARCH_BASE + height ? CORNICE : PARAPET);
-		}
+	private static boolean hasBuiltNeighbour(boolean[][][] built, int lx, int lz, int y) {
+		if (lx > 0 && built[lx - 1][lz][y]) return true;
+		if (lx < 15 && built[lx + 1][lz][y]) return true;
+		if (lz > 0 && built[lx][lz - 1][y]) return true;
+		if (lz < 15 && built[lx][lz + 1][y]) return true;
+		if (y > 0 && built[lx][lz][y - 1]) return true;
+		if (y < LIGHT_HEIGHT - 1 && built[lx][lz][y + 1]) return true;
+		return false;
 	}
 
 	private static int nearestColumnCenter(int gx) {
