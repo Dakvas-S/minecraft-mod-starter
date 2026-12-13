@@ -49,12 +49,12 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 
 	private static final int SPIRE_Z = 57;
 	private static final int SPIRE_BASE_Y = SURFACE + 1;         // 123
-	private static final int SPIRE_HEIGHT = 36;
+	private static final int SPIRE_HEIGHT = 54;
 	private static final int SPIRE_TOP_Y = SPIRE_BASE_Y + SPIRE_HEIGHT; // 159
-	private static final int SPIRE_RADIUS = 5;
+	private static final int SPIRE_RADIUS = 3;
 	private static final int CHAIN_SAG = 4;
 
-	private static final int LIGHT_HEIGHT = 168;
+	private static final int LIGHT_HEIGHT = 192;
 
 	private static final BlockState[] PALETTE = {
 			Blocks.POLISHED_DIORITE.defaultBlockState(),
@@ -230,7 +230,7 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		if (Math.abs(z) == SPIRE_Z) {
 			int nearestTip = Math.floorDiv(gx - 6 + 16, COL_PERIOD) * COL_PERIOD + 6;
 			int distance = Math.abs(gx - nearestTip);
-			if (distance > 1) {
+			if (distance > 0) {
 				int y = (int) Math.round(SPIRE_TOP_Y - CHAIN_SAG * Math.sin(Math.PI * distance / (double) COL_PERIOD));
 				put(built, level, pos, lx, lz, gx, y, z, CHAIN);
 			}
