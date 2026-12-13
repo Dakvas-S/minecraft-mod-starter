@@ -166,11 +166,17 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 			int radius = flared ? COL_RADIUS + 2 : COL_RADIUS;
 			for (int zc : COLUMN_Z) {
 				int dz = z - zc;
-				if (dx * dx + dz * dz > radius * radius) {
+				boolean inArchBand = Math.abs(dz) <= ARCH_HALF_BAND;
+				boolean solid = dx * dx + dz * dz <= radius * radius;
+				// Above the springing, square off the column inside the arch band so
+				// the arch face meets the column without an air wedge.
+				if (!solid && !(inArchBand && y >= ARCH_SPRING)) {
 					continue;
 				}
 				BlockState state;
-				if (flared) {
+				if (inArchBand && y <= ARCH_SPRING) {
+					state = CAPITAL;
+				} else if (flared) {
 					state = CAPITAL;
 				} else if (Math.floorMod(z, 4) == 0) {
 					state = PILLAR;
