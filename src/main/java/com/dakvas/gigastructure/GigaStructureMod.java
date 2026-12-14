@@ -28,7 +28,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Entry point of the Giga Structure mod.
+ * Giga Structure — entry point.
+ *
+ * <p>Вайбкодинг — наше всё!</p>
+ *
+ * <p>Регистрирует фичи генерации (Giga Bridge и Giga Columns), подключает их к
+ * океанским биомам и выставляет точку спавна под потолком в мире Giga Columns.
+ * Сама геометрия и блоки живут в классах {@code bridge} и {@code columns}.</p>
  */
 public class GigaStructureMod implements ModInitializer {
 	public static final String MOD_ID = "gigastructure";
@@ -36,8 +42,15 @@ public class GigaStructureMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		// Фичи регистрируются в ванильном реестре FEATURE под нашим namespace.
+		// Данные (configured/placed feature) лежат в data/gigastructure/worldgen.
 		registerFeature();
 
+		// Прикрепляем размещённые фичи к океанским биомам на шаге TOP_LAYER_MODIFICATION.
+		// Сами фичи проверяют noise_settings и работают только в своих типах миров:
+		//   giga_bridge  -> gigastructure:giga_ocean
+		//   giga_columns -> gigastructure:giga_columns
+		// Поэтому в обычных мирах они не генерируются.
 		BiomeModifications.addFeature(
 				BiomeSelectors.tag(BiomeTags.IS_OCEAN),
 				GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
@@ -49,6 +62,8 @@ public class GigaStructureMod implements ModInitializer {
 				ResourceKey.create(Registries.PLACED_FEATURE, id("giga_columns"))
 		);
 
+		// Giga Columns: спавн под потолком, на платформе, которую строит GigaColumnsFeature
+		// (чанк 7,7, центр 124,124, поверхность платформы y=63 -> игрок встаёт на y=64).
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			ServerLevel overworld = server.overworld();
 			ChunkGenerator generator = overworld.getChunkSource().getGenerator();
@@ -61,7 +76,7 @@ public class GigaStructureMod implements ModInitializer {
 			}
 		});
 
-		LOGGER.info("Giga Structure loaded");
+		LOGGER.info("Giga Structure loaded — vibe coding is everything!");
 	}
 
 	@SuppressWarnings("unchecked")

@@ -1,56 +1,95 @@
 # Giga Structure
 
-Fabric mod for Minecraft 26.1.2 that generates gigantic multi-chunk structures.
+> **Вайбкодинг — наше всё!** ⚡
 
-This branch contains the **scaffold**: build setup, mod metadata, package layout
-and the canonical structure names. Generation code is developed on
-`mod/giga-structure-dev`.
+Fabric-мод для **Minecraft 26.1.2**, который добавляет в игру гигантские
+бесконечные структуры и собственные типы миров. Всё генерируется процедурно
+(математика + шум), а не вручную поставленными блоками.
 
-## Planned structures
+## Типы миров
 
-| ID | Class (planned) | Notes |
-| --- | --- | --- |
-| `gigastructure:giga_tower` | `structure/GigaTowerStructure` | vertical mega-structure |
-| `gigastructure:giga_vault` | `structure/GigaVaultStructure` | underground vault complex |
-| `gigastructure:giga_bridge` | `structure/GigaBridgeStructure` | bridge across terrain |
-| `gigastructure:giga_forge` | `structure/GigaForgeStructure` | industrial forge |
+Выбираются при создании мира: вкладка **«Мир»** → **«Тип мира»**.
 
-Names live in `com.dakvas.gigastructure.structure.GigaStructures`.
+### 🌉 Giga Bridge (`gigastructure:giga_bridge`)
 
-## Package layout
+Бесконечный прямой арочный мост вдоль оси X над океаном:
+
+- настил **411 блоков** шириной (z от −205 до 205), верх на y≈312 — чуть ниже лимита постройки;
+- три ряда **круглых колонн** (радиус 20) с шагом 208 блоков, с базой, капителью и флейтингом;
+- **продольные арки** пролётом 168 и **поперечные арки** между рядами колонн;
+- **случайный микс** твёрдых белых блоков: полированный диорит, кальцит, гладкий кварц,
+  кварцевый блок, белый бетон, ошкуренные бледный дуб и бревно;
+- невидимые **блоки света** (`minecraft:light`) на всех открытых гранях — мобы на мосту не спавнятся;
+- генерация только в мире с этим типом (привязана к `noise_settings` `gigastructure:giga_ocean`).
+
+### 🏛 Giga Columns (`gigastructure:giga_columns`)
+
+Тот же океан и те же материалы, но вместо моста — **бесконечный потолок** по всей площади мира:
+
+- потолок y=300–311, колонны спускаются от него до дна океана;
+- **сетка круглых колонн** с шагом 208 блоков по X и по Z;
+- арки между колоннами в обеих плоскостях;
+- тот же случайный белый микс и полная подсветка блоками света;
+- **спавн под потолком**: платформа на y=63 в точке (124, 124), точка возрождения выставляется модом.
+
+## Как это устроено
 
 ```
 com.dakvas.gigastructure
-├── GigaStructureMod.java     entry point
+├── GigaStructureMod.java           точка входа: регистрация фич, биомов, спавна
+├── bridge/
+│   └── GigaBridgeFeature.java      генерация Giga Bridge
+├── columns/
+│   └── GigaColumnsFeature.java     генерация Giga Columns
 └── structure/
-    └── GigaStructures.java   structure IDs
+    └── GigaStructures.java         зарезервированные ID будущих структур
 ```
 
-Planned additions on the dev branch:
+Ресурсы:
 
 ```
-com.dakvas.gigastructure
-├── structure/                one class per structure
-├── worldgen/                 structure types, placement, biomes
-├── config/                   mod settings
-└── util/                     NBT loading, block palettes
+data/gigastructure/worldgen/
+├── world_preset/giga_bridge.json, giga_columns.json
+├── noise_settings/giga_ocean.json, giga_columns.json
+├── configured_feature/giga_bridge.json, giga_columns.json
+└── placed_feature/giga_bridge.json, giga_columns.json
+data/minecraft/tags/worldgen/world_preset/normal.json   # показ типов мира в меню
+assets/gigastructure/lang/                              # названия типов мира
 ```
 
-## Build
+Особенности реализации:
 
-Requires JDK 25.
+- фичи привязаны к конкретному `noise_settings`, поэтому не срабатывают в обычных мирах;
+- каждая фича пишет **только свой чанк** — `WorldGenRegion` не даёт писать в чужие чанки;
+- высота дна читается **до** установки блоков, иначе настил портит heightmap;
+- свет ставится по всех воздушным клеткам, соседним с блоками конструкции, включая границы чанков.
+
+## Сборка
+
+Нужен **JDK 25**.
 
 ```sh
 ./gradlew build
 ```
 
-The mod jar is written to `build/libs/gigastructure-0.1.0.jar`.
+Jar: `build/libs/gigastructure-0.1.0.jar` → положить в папку `mods` инстанса
+Fabric 26.1.2.
 
-## Branch workflow
+## Ветки и релизы
 
-- `main` — the mod itself, always in a working state
-- feature work happens on short-lived branches merged back into `main`
-- `archive/test-block-1.0.0` — tag with the pipeline test mod (Test Block)
+- `main` — актуальная версия мода (все фичи уже слиты сюда);
+- фичи разрабатываются в коротких ветках (`feature/...`) и вливаются в `main` через merge;
+- теги:
+  - `archive/test-block-1.0.0` — тестовый мод Test Block (проверка пайплайна сборки);
+  - `bridge-v1.0` — первый стабильный мост;
+  - `bridge-stable-1.0` — стабильная версия моста с колоннами и арками.
 
-The Test Block mod was used to verify build, install and launch; it lives in the
-tag above and in the game instance, not in `main`.
+Подробные заметки о состоянии проекта и уроках — в [PROGRESS.md](PROGRESS.md).
+
+## Лицензия
+
+CC0-1.0.
+
+---
+
+Сделано с любовью и вайбкодингом. **Вайбкодинг — наше всё!**

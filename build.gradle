@@ -1,3 +1,6 @@
+// Giga Structure — сборка мода (Fabric Loom).
+// Версии Minecraft / loader / Fabric API задаются в gradle.properties.
+// Вайбкодинг — наше всё!
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
