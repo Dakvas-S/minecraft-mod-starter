@@ -1,19 +1,27 @@
 package com.dakvas.gigastructure;
 
-import net.fabricmc.api.ModInitializer;
+import com.dakvas.gigastructure.bridge.GigaBridgeFeature;
 
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Entry point of the Giga Structure mod.
- *
- * <p>The mod is meant to generate very large, multi-chunk structures in the
- * world. The scaffold in this branch only reserves the naming and the package
- * layout; the generation code lives on the {@code mod/giga-structure-dev}
- * branch.</p>
  */
 public class GigaStructureMod implements ModInitializer {
 	public static final String MOD_ID = "gigastructure";
@@ -21,7 +29,21 @@ public class GigaStructureMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		LOGGER.info("Giga Structure scaffold loaded");
+		registerFeature();
+
+		BiomeModifications.addFeature(
+				BiomeSelectors.tag(BiomeTags.IS_OCEAN),
+				GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
+				ResourceKey.create(Registries.PLACED_FEATURE, id("giga_bridge"))
+		);
+
+		LOGGER.info("Giga Structure loaded");
+	}
+
+	@SuppressWarnings("unchecked")
+	private void registerFeature() {
+		Feature<?> feature = new GigaBridgeFeature(NoneFeatureConfiguration.CODEC);
+		Registry.register(BuiltInRegistries.FEATURE, id("giga_bridge"), feature);
 	}
 
 	public static Identifier id(String path) {
