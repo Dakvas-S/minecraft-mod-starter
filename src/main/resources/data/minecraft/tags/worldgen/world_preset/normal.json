@@ -1,6 +1,7 @@
 {
 	"replace": false,
 	"values": [
-		"gigastructure:giga_bridge"
+		"gigastructure:giga_bridge",
+		"gigastructure:giga_columns"
 	]
 }
