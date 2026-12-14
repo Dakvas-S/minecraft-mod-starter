@@ -57,8 +57,8 @@ public final class CorridorReplicator {
 		int py = feet.getY();
 		int pz = feet.getZ();
 
-		if (!level.getBlockState(pos.set(px, py, pz)).isAir()
-				|| !level.getBlockState(pos.set(px, py + 1, pz)).isAir()) {
+		if (!isOpenSpace(level.getBlockState(pos.set(px, py, pz)))
+				|| !isOpenSpace(level.getBlockState(pos.set(px, py + 1, pz)))) {
 			return;
 		}
 
@@ -90,8 +90,8 @@ public final class CorridorReplicator {
 		for (int c = left + 1; c < right; c++) {
 			int x = xAxis ? c : px;
 			int z = xAxis ? pz : c;
-			if (!level.getBlockState(pos.set(x, py, z)).isAir()
-					|| !level.getBlockState(pos.set(x, py + 1, z)).isAir()) {
+			if (!isOpenSpace(level.getBlockState(pos.set(x, py, z)))
+					|| !isOpenSpace(level.getBlockState(pos.set(x, py + 1, z)))) {
 				return false;
 			}
 			if (!isWall(level.getBlockState(pos.set(x, py - 1, z)))
@@ -211,7 +211,7 @@ public final class CorridorReplicator {
 				}
 				return NO_DOOR;
 			}
-			if (!lower.isAir() || !upper.isAir()) {
+			if (!isOpenSpace(lower) || !isOpenSpace(upper)) {
 				return NO_DOOR;
 			}
 		}
@@ -220,5 +220,10 @@ public final class CorridorReplicator {
 
 	private static boolean isWall(BlockState state) {
 		return state.isSolid() && state.blocksMotion() && !(state.getBlock() instanceof DoorBlock);
+	}
+
+	/** Air, including the invisible light blocks left over from world generation. */
+	private static boolean isOpenSpace(BlockState state) {
+		return state.isAir() || state.is(Blocks.LIGHT);
 	}
 }
