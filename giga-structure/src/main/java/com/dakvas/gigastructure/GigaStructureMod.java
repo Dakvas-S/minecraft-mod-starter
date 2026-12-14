@@ -2,7 +2,6 @@ package com.dakvas.gigastructure;
 
 import com.dakvas.gigastructure.bridge.GigaBridgeFeature;
 import com.dakvas.gigastructure.columns.GigaColumnsFeature;
-import com.dakvas.gigastructure.corridor.CorridorReplicator;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
@@ -76,10 +75,6 @@ public class GigaStructureMod implements ModInitializer {
 						0.0F, 0.0F));
 			}
 		});
-
-		// Giga Corridor: работает во всех типах миров — если игрок заперт в замкнутом
-		// коридоре 1x2 с дверями с двух сторон, коридор тиражируется во все стороны.
-		CorridorReplicator.register();
 
 		LOGGER.info("Giga Structure loaded — vibe coding is everything!");
 	}

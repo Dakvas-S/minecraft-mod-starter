@@ -1,4 +1,4 @@
-package com.dakvas.gigastructure.corridor;
+package com.dakvas.gigacorridor.corridor;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 

@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "gigacorridor",
+	"version": "${version}",
+	"name": "Giga Corridor",
+	"description": "Infinite corridor trap: once you are locked in a closed door-to-door corridor, a moving cube around you keeps generating the same corridor ahead. Works in every world type. Вайбкодинг — наше всё!",
+	"authors": [
+		"Dakvas"
+	],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dakvas.gigacorridor.GigaCorridorMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
