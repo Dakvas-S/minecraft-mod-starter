@@ -129,11 +129,15 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 		for (int y = 0; y < LIGHT_HEIGHT; y++) {
 			for (int lx = 0; lx < 16; lx++) {
 				for (int lz = 0; lz < 16; lz++) {
-					if (built[lx][lz][y] || !hasBuiltNeighbour(built, lx, lz, y)) {
+					if (built[lx][lz][y]) {
 						continue;
 					}
 					int gx = (chunkX << 4) + lx;
 					int z = (chunkZ << 4) + lz;
+					boolean neighbour = hasBuiltNeighbour(built, lx, lz, y) || hasBridgeNeighbourAcrossChunk(level, pos, gx, y, z, lx, lz);
+					if (!neighbour) {
+						continue;
+					}
 					pos.set(gx, y, z);
 					if (level.getBlockState(pos).isAir()) {
 						level.setBlock(pos, LIGHT, 2);
@@ -225,6 +229,38 @@ public class GigaBridgeFeature extends Feature<NoneFeatureConfiguration> {
 				put(built, level, pos, lx, lz, gx, y, z, state);
 			}
 		}
+	}
+
+	private static boolean hasBridgeNeighbourAcrossChunk(WorldGenLevel level, BlockPos.MutableBlockPos pos,
+			int gx, int y, int z, int lx, int lz) {
+		try {
+			if (lx == 0 && isBridgeBlock(level.getBlockState(pos.set(gx - 1, y, z)))) {
+				return true;
+			}
+			if (lx == 15 && isBridgeBlock(level.getBlockState(pos.set(gx + 1, y, z)))) {
+				return true;
+			}
+			if (lz == 0 && isBridgeBlock(level.getBlockState(pos.set(gx, y, z - 1)))) {
+				return true;
+			}
+			if (lz == 15 && isBridgeBlock(level.getBlockState(pos.set(gx, y, z + 1)))) {
+				return true;
+			}
+		} catch (Throwable ignored) {
+			// neighbour chunk not readable at this stage
+		}
+		return false;
+	}
+
+	private static boolean isBridgeBlock(BlockState state) {
+		return state.is(Blocks.POLISHED_DIORITE)
+				|| state.is(Blocks.CALCITE)
+				|| state.is(Blocks.SMOOTH_QUARTZ)
+				|| state.is(Blocks.QUARTZ_BLOCK)
+				|| state.is(Blocks.WHITE_CONCRETE)
+				|| state.is(Blocks.STRIPPED_PALE_OAK_WOOD)
+				|| state.is(Blocks.STRIPPED_PALE_OAK_LOG)
+				|| state.is(Blocks.QUARTZ_PILLAR);
 	}
 
 	private static boolean hasBuiltNeighbour(boolean[][][] built, int lx, int lz, int y) {
