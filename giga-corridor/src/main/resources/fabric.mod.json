@@ -12,9 +12,6 @@
 	"entrypoints": {
 		"main": [
 			"com.dakvas.gigacorridor.GigaCorridorMod"
-		],
-		"client": [
-			"com.dakvas.gigacorridor.client.GigaCorridorClient"
 		]
 	},
 	"depends": {

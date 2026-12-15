@@ -1,12 +1,8 @@
 package com.dakvas.gigacorridor.corridor;
 
-import com.dakvas.gigacorridor.GigaCorridorMod;
-
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,13 +11,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,27 +22,22 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Giga Corridor.
  *
+ * <p>Works in every world type.</p>
+ *
  * <ol>
- *   <li>One-time detection: a player inside a closed 1x2 corridor (doors at both
- *       ends, solid floor/ceiling/walls) activates the trap. Detection stops.</li>
- *   <li>The original corridor is captured block-by-block (floor, ceiling, both
- *       walls for every column between the doors, plus the door states).</li>
- *   <li>The player is teleported into the empty void dimension
- *       ({@code gigacorridor:void}) at the same coordinates; the client fades
- *       the screen. Around him a 17x17x17 cube (radius 8) is filled with the
- *       captured corridor pattern.</li>
- *   <li>The cube follows the player: only cells entering the cube for the first
- *       time are generated; previously generated cells are never overwritten.</li>
- *   <li>There is no escape check: the only way out is death (respawn moves the
- *       player back to the overworld and the trap is cleaned up).</li>
+ *   <li>When a player is inside a closed 1x2 corridor (doors at both ends, solid
+ *       walls, floor and ceiling), the trap activates once; corridor detection
+ *       for that player stops.</li>
+ *   <li>A 17x17x17 cube (radius 8 around the player) is filled with the same
+ *       corridor pattern (periodic tiling anchored to the player's corridor).</li>
+ *   <li>The cube follows the player: whenever the player moves, cells that newly
+ *       enter the cube are generated as corridor. Cells generated earlier are
+ *       never touched again, so broken blocks stay broken.</li>
+ *   <li>If the player suddenly leaves the cube (teleport, respawn, etc.), the
+ *       trap ends and nothing more is generated.</li>
  * </ol>
  */
 public final class CorridorReplicator {
-	public static final ResourceKey<Level> VOID_DIMENSION = ResourceKey.create(
-			Registries.DIMENSION,
-			Identifier.fromNamespaceAndPath(GigaCorridorMod.MOD_ID, "void")
-	);
-
 	private static final int RADIUS = 8;              // cube half-size: 17x17x17
 	private static final int CHECK_INTERVAL = 10;     // ticks between detection attempts
 	private static final int IDLE_RECHECK = 20;       // recheck a standing player at least this often
@@ -65,49 +52,36 @@ public final class CorridorReplicator {
 	private CorridorReplicator() {
 	}
 
-	/** Active trap for one player: captured corridor template + cube state. */
+	/** Active trap for one player: corridor pattern + cube state. */
 	private static final class Trap {
-		ResourceKey<Level> dimension;
+		final ResourceKey<Level> dimension;
 		final boolean xAxis;
 		final int anchor;
 		final int period;
 		final int sideOrigin;
 		final int floorY;
+		final BlockState wall;
 		final BlockState leftLower;
 		final BlockState leftUpper;
 		final BlockState rightLower;
 		final BlockState rightUpper;
-		/** Per column between the doors (period cells, r = 0 is a door column). */
-		final BlockState[] floor;
-		final BlockState[] ceiling;
-		final BlockState[] wallLeftLower;
-		final BlockState[] wallLeftUpper;
-		final BlockState[] wallRightLower;
-		final BlockState[] wallRightUpper;
 		final Set<Long> generated = new HashSet<>();
 		BlockPos center;
 
 		Trap(ResourceKey<Level> dimension, boolean xAxis, int anchor, int period, int sideOrigin, int floorY,
-				BlockState leftLower, BlockState leftUpper, BlockState rightLower, BlockState rightUpper,
-				BlockState[] floor, BlockState[] ceiling,
-				BlockState[] wallLeftLower, BlockState[] wallLeftUpper,
-				BlockState[] wallRightLower, BlockState[] wallRightUpper, BlockPos center) {
+				BlockState wall, BlockState leftLower, BlockState leftUpper,
+				BlockState rightLower, BlockState rightUpper, BlockPos center) {
 			this.dimension = dimension;
 			this.xAxis = xAxis;
 			this.anchor = anchor;
 			this.period = period;
 			this.sideOrigin = sideOrigin;
 			this.floorY = floorY;
+			this.wall = wall;
 			this.leftLower = leftLower;
 			this.leftUpper = leftUpper;
 			this.rightLower = rightLower;
 			this.rightUpper = rightUpper;
-			this.floor = floor;
-			this.ceiling = ceiling;
-			this.wallLeftLower = wallLeftLower;
-			this.wallLeftUpper = wallLeftUpper;
-			this.wallRightLower = wallRightLower;
-			this.wallRightUpper = wallRightUpper;
 			this.center = center;
 		}
 	}
@@ -119,39 +93,36 @@ public final class CorridorReplicator {
 	private static void onLevelTick(ServerLevel level) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-		// Drop traps of players that left this level (respawned after death, disconnected...)
-		// and wipe the corridor they have generated so the void dimension stays clean.
+		// Clean up traps of players that are no longer in this level.
 		Iterator<Map.Entry<UUID, Trap>> it = TRAPS.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<UUID, Trap> entry = it.next();
 			Trap trap = entry.getValue();
 			if (trap.dimension.equals(level.dimension()) && level.getPlayerByUUID(entry.getKey()) == null) {
-				clearGenerated(level, trap, pos);
 				it.remove();
 				LAST_CHECK_POS.remove(entry.getKey());
 				LAST_CHECK_TIME.remove(entry.getKey());
 			}
 		}
 
-		// Copy: teleporting a player modifies the level's player list.
-		List<ServerPlayer> players = new ArrayList<>(level.players());
 		long gameTime = level.getGameTime();
-		boolean isVoid = level.dimension().equals(VOID_DIMENSION);
-
-		for (ServerPlayer player : players) {
-			if (player.isSpectator() && !TRAPS.containsKey(player.getUUID())) {
+		for (ServerPlayer player : level.players()) {
+			if (player.isSpectator()) {
 				continue;
 			}
 			UUID id = player.getUUID();
 			Trap trap = TRAPS.get(id);
 			if (trap != null) {
-				if (trap.dimension.equals(level.dimension())) {
-					updateTrap(level, player, trap, pos);
-				}
-			} else if (!isVoid && gameTime % CHECK_INTERVAL == 0 && shouldCheck(player, id, gameTime)) {
+				// Step 4/5: the cube follows the player; leaving it ends the trap.
+				updateTrap(level, player, trap, pos);
+			} else if (gameTime % CHECK_INTERVAL == 0 && shouldCheck(player, id, gameTime)) {
+				// Step 1: one-time detection. Once activated, detection stops for this player.
 				Trap activated = detect(level, player, pos);
 				if (activated != null) {
-					activate(level, player, activated, pos);
+					TRAPS.put(id, activated);
+					LAST_CHECK_POS.remove(id);
+					LAST_CHECK_TIME.remove(id);
+					fillCube(level, activated, pos);
 				}
 			}
 		}
@@ -172,59 +143,27 @@ public final class CorridorReplicator {
 		return true;
 	}
 
-	/**
-	 * Step 2-3: teleport the player into the void dimension and build the first
-	 * cube around him. From now on the detection never runs for this player.
-	 */
-	private static void activate(ServerLevel fromLevel, ServerPlayer player, Trap trap, BlockPos.MutableBlockPos pos) {
-		ServerLevel voidLevel = fromLevel.getServer().getLevel(VOID_DIMENSION);
-		if (voidLevel == null) {
-			GigaCorridorMod.LOGGER.warn("Void dimension {} is missing, corridor trap cancelled", VOID_DIMENSION.identifier());
-			return;
-		}
-		Vec3 target = new Vec3(player.getX(), player.getY(), player.getZ());
-		ServerPlayer moved = player.teleport(new TeleportTransition(
-				voidLevel, target, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
-		if (moved == null) {
-			return;
-		}
-
-		trap.dimension = VOID_DIMENSION;
-		trap.center = moved.blockPosition().immutable();
-		TRAPS.put(moved.getUUID(), trap);
-		LAST_CHECK_POS.remove(moved.getUUID());
-		LAST_CHECK_TIME.remove(moved.getUUID());
-
-		fillCube(voidLevel, trap, pos);
-	}
-
-	/** Step 4: the cube follows the player. There is no escape check — only death frees the player. */
 	private static void updateTrap(ServerLevel level, ServerPlayer player, Trap trap, BlockPos.MutableBlockPos pos) {
 		BlockPos feet = player.blockPosition();
-		if (!feet.equals(trap.center)) {
+		BlockPos center = trap.center;
+
+		// Step 5: if the player suddenly left the generated cube (teleport, respawn...), the trap ends.
+		if (Math.abs(feet.getX() - center.getX()) > RADIUS
+				|| Math.abs(feet.getY() - center.getY()) > RADIUS
+				|| Math.abs(feet.getZ() - center.getZ()) > RADIUS) {
+			TRAPS.remove(player.getUUID());
+			return;
+		}
+
+		// Step 4: the cube follows the player and extends the corridor ahead of him.
+		if (!feet.equals(center)) {
 			trap.center = feet.immutable();
 			fillCube(level, trap, pos);
 		}
 	}
 
 	/**
-	 * Wipes every block the trap has generated (death/respawn or disconnect):
-	 * the void dimension returns to pure emptiness.
-	 */
-	private static void clearGenerated(ServerLevel level, Trap trap, BlockPos.MutableBlockPos pos) {
-		BlockState air = Blocks.AIR.defaultBlockState();
-		for (long key : trap.generated) {
-			BlockPos p = BlockPos.of(key);
-			pos.set(p.getX(), p.getY(), p.getZ());
-			if (!level.getBlockState(pos).isAir()) {
-				level.setBlock(pos, air, 2);
-			}
-		}
-		trap.generated.clear();
-	}
-
-	/**
-	 * Generates the corridor in the cube around {@code trap.center}. Only cells
+	 * Generates corridor blocks in the cube around {@code trap.center}. Only cells
 	 * that were never generated before are touched; everything else stays as-is.
 	 */
 	private static void fillCube(ServerLevel level, Trap trap, BlockPos.MutableBlockPos pos) {
@@ -255,39 +194,23 @@ public final class CorridorReplicator {
 		}
 	}
 
-	/**
-	 * The corridor pattern at any world position: a periodic tiling of the captured
-	 * original corridor (per-column floor/ceiling/walls, doors every {@code period}
-	 * blocks along the axis, walls every 2 blocks sideways, floors/ceilings every
-	 * 3 blocks vertically).
-	 */
+	/** The corridor pattern at any world position (periodic tiling anchored to the original corridor). */
 	private static BlockState pattern(Trap trap, int x, int y, int z) {
 		int along = trap.xAxis ? x : z;
 		int perp = (trap.xAxis ? z : x) - trap.sideOrigin;
 
 		int rel = Math.floorMod(along - trap.anchor, trap.period);
 		int periodIndex = Math.floorDiv(along - trap.anchor, trap.period);
+		boolean doorCell = rel == 0;
+
 		int yr = Math.floorMod(y - trap.floorY, 3);
-		int layer = Math.floorDiv(y - trap.floorY, 3);
 
-		// Solid horizontal layers: floor on even layers, ceiling on odd layers —
-		// matches the original corridor (floor at floorY, ceiling 3 blocks above).
-		if (yr == 0) {
-			return Math.floorMod(layer, 2) == 0 ? trap.floor[rel] : trap.ceiling[rel];
+		// Solid: walls (odd perpendicular columns) and floor/ceiling layers (yr == 0).
+		if (Math.floorMod(perp, 2) != 0 || yr == 0) {
+			return trap.wall;
 		}
-
-		// Wall columns (odd perpendicular offset): alternate left/right wall materials.
-		if (Math.floorMod(perp, 2) != 0) {
-			int owner = Math.floorDiv(perp - 1, 2);
-			boolean useRight = Math.floorMod(owner, 2) == 0;
-			if (yr == 1) {
-				return useRight ? trap.wallRightLower[rel] : trap.wallLeftLower[rel];
-			}
-			return useRight ? trap.wallRightUpper[rel] : trap.wallLeftUpper[rel];
-		}
-
-		// Corridor column: doors at period boundaries (alternating facing), air otherwise.
-		if (rel == 0) {
+		// Doors at period boundaries, alternating facing so corridors face each other.
+		if (doorCell) {
 			boolean useLeft = Math.floorMod(periodIndex, 2) == 0;
 			if (yr == 1) {
 				return useLeft ? trap.leftLower : trap.rightLower;
@@ -297,7 +220,7 @@ public final class CorridorReplicator {
 		return Blocks.AIR.defaultBlockState();
 	}
 
-	/** Looks for a closed 1x2 corridor around the player and captures its blocks. */
+	/** Looks for a closed 1x2 corridor around the player. Returns the trap description or null. */
 	private static Trap detect(ServerLevel level, ServerPlayer player, BlockPos.MutableBlockPos pos) {
 		BlockPos feet = player.blockPosition();
 		int px = feet.getX();
@@ -365,46 +288,32 @@ public final class CorridorReplicator {
 			}
 		}
 
-		// Capture the full original corridor: doors + per-column floor/ceiling/walls.
 		int lx = xAxis ? left : px;
 		int lz = xAxis ? pz : left;
 		int rx = xAxis ? right : px;
 		int rz = xAxis ? pz : right;
-		BlockState leftLower = level.getBlockState(pos.set(lx, py, lz)).setValue(DoorBlock.OPEN, false);
-		BlockState leftUpper = level.getBlockState(pos.set(lx, py + 1, lz)).setValue(DoorBlock.OPEN, false);
-		BlockState rightLower = level.getBlockState(pos.set(rx, py, rz)).setValue(DoorBlock.OPEN, false);
-		BlockState rightUpper = level.getBlockState(pos.set(rx, py + 1, rz)).setValue(DoorBlock.OPEN, false);
+		BlockState leftLower = level.getBlockState(pos.set(lx, py, lz));
+		BlockState leftUpper = level.getBlockState(pos.set(lx, py + 1, lz));
+		BlockState rightLower = level.getBlockState(pos.set(rx, py, rz));
+		BlockState rightUpper = level.getBlockState(pos.set(rx, py + 1, rz));
 
-		BlockState[] floor = new BlockState[period];
-		BlockState[] ceiling = new BlockState[period];
-		BlockState[] wallLeftLower = new BlockState[period];
-		BlockState[] wallLeftUpper = new BlockState[period];
-		BlockState[] wallRightLower = new BlockState[period];
-		BlockState[] wallRightUpper = new BlockState[period];
-
-		for (int r = 0; r < period; r++) {
-			int c = left + r;
-			int xm = xAxis ? c : px;
-			int zm = xAxis ? pz : c;
-			floor[r] = level.getBlockState(pos.set(xm, py - 1, zm));
-			ceiling[r] = level.getBlockState(pos.set(xm, py + 2, zm));
-
-			int xl = xAxis ? c : px - 1;
-			int zl = xAxis ? pz - 1 : c;
-			wallLeftLower[r] = level.getBlockState(pos.set(xl, py, zl));
-			wallLeftUpper[r] = level.getBlockState(pos.set(xl, py + 1, zl));
-
-			int xr = xAxis ? c : px + 1;
-			int zr = xAxis ? pz + 1 : c;
-			wallRightLower[r] = level.getBlockState(pos.set(xr, py, zr));
-			wallRightUpper[r] = level.getBlockState(pos.set(xr, py + 1, zr));
+		// Wall material is taken from the side wall next to the player.
+		BlockState wall = level.getBlockState(pos.set(xAxis ? px : px - 1, py, xAxis ? pz - 1 : pz));
+		if (!isWall(wall)) {
+			wall = level.getBlockState(pos.set(xAxis ? px : px + 1, py, xAxis ? pz + 1 : pz));
+		}
+		if (!isWall(wall)) {
+			return null;
 		}
 
 		int sideOrigin = xAxis ? pz : px;
 		return new Trap(
 				level.dimension(), xAxis, left, period, sideOrigin, py - 1,
-				leftLower, leftUpper, rightLower, rightUpper,
-				floor, ceiling, wallLeftLower, wallLeftUpper, wallRightLower, wallRightUpper,
+				wall.getBlock().defaultBlockState(),
+				leftLower.setValue(DoorBlock.OPEN, false),
+				leftUpper.setValue(DoorBlock.OPEN, false),
+				rightLower.setValue(DoorBlock.OPEN, false),
+				rightUpper.setValue(DoorBlock.OPEN, false),
 				new BlockPos(px, py, pz)
 		);
 	}
