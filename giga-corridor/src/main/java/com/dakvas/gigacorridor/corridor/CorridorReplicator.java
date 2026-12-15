@@ -58,6 +58,22 @@ public final class CorridorReplicator {
 
 	private static final int NO_DOOR = Integer.MIN_VALUE;
 
+	/**
+	 * Doors whose top and bottom textures are fully opaque (checked against the
+	 * vanilla 26.1.2 textures — no transparent pixels, so the outside world is not
+	 * visible through them). Doors with window holes (oak, acacia, cherry, copper,
+	 * iron, jungle, bamboo and all modded doors) are not accepted.
+	 */
+	private static final Set<net.minecraft.world.level.block.Block> OPAQUE_DOORS = Set.of(
+			Blocks.BIRCH_DOOR,
+			Blocks.SPRUCE_DOOR,
+			Blocks.DARK_OAK_DOOR,
+			Blocks.MANGROVE_DOOR,
+			Blocks.PALE_OAK_DOOR,
+			Blocks.CRIMSON_DOOR,
+			Blocks.WARPED_DOOR
+	);
+
 	private static final Map<UUID, Trap> TRAPS = new ConcurrentHashMap<>();
 	private static final Map<UUID, BlockPos> LAST_CHECK_POS = new ConcurrentHashMap<>();
 	private static final Map<UUID, Long> LAST_CHECK_TIME = new ConcurrentHashMap<>();
@@ -407,6 +423,9 @@ public final class CorridorReplicator {
 			BlockState lower = level.getBlockState(pos.set(x, py, z));
 			BlockState upper = level.getBlockState(pos.set(x, py + 1, z));
 			if (lower.getBlock() instanceof DoorBlock && upper.getBlock() instanceof DoorBlock) {
+				if (!OPAQUE_DOORS.contains(lower.getBlock())) {
+					return NO_DOOR;   // see-through door: the corridor must not activate
+				}
 				if (lower.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
 						&& upper.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
 					return c;
