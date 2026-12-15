@@ -32,6 +32,19 @@ Fabric-мод для **Minecraft 26.1.2**, который добавляет в 
 - тот же случайный белый микс и полная подсветка блоками света;
 - **спавн под потолком**: платформа на y=63 в точке (124, 124), точка возрождения выставляется модом.
 
+## Моды в репозитории
+
+Репозиторий содержит два независимых Fabric-мода (две папки, два jar):
+
+- **`giga-structure/`** → `gigastructure-0.1.0.jar` — типы миров **Giga Bridge** и **Giga Columns** (см. выше).
+- **`giga-corridor/`** → `gigacorridor-0.1.0.jar` — **Giga Corridor**: работает во всех типах миров.
+  Если игрок заперт в замкнутом коридоре 1×2 с дверями с двух сторон, он переносится в пустое
+  измерение `gigacorridor:void` (с затемнением экрана), вокруг него появляется куб 17×17×17 (±8),
+  заполненный копией оригинального коридора (пол, потолок, стены, двери). Куб едет за игроком и
+  достраивает коридор только в новых клетках. Выбраться можно только смертью — после респавна
+  измерение очищается.
+  Подробный разбор алгоритма: [giga-corridor/PRINCIPLE.md](giga-corridor/PRINCIPLE.md).
+
 ## Готовые jar (без сборки)
 
 Если не хочешь собирать сам — готовые файлы лежат в папке [`ready-mods/`](ready-mods/README.md):
@@ -41,14 +54,15 @@ Fabric-инстанса Minecraft 26.1.2 (нужен ещё Fabric API для 26
 ## Как это устроено
 
 ```
-com.dakvas.gigastructure
-├── GigaStructureMod.java           точка входа: регистрация фич, биомов, спавна
-├── bridge/
-│   └── GigaBridgeFeature.java      генерация Giga Bridge
-├── columns/
-│   └── GigaColumnsFeature.java     генерация Giga Columns
-└── structure/
-    └── GigaStructures.java         зарезервированные ID будущих структур
+giga-structure/
+  src/main/java/com/dakvas/gigastructure/
+    GigaStructureMod.java           точка входа: регистрация фич, биомов, спавна
+    bridge/GigaBridgeFeature.java   генерация Giga Bridge
+    columns/GigaColumnsFeature.java генерация Giga Columns
+giga-corridor/
+  src/main/java/com/dakvas/gigacorridor/
+    GigaCorridorMod.java            точка входа
+    corridor/CorridorReplicator.java бесконечный коридор-ловушка
 ```
 
 Ресурсы:
@@ -72,14 +86,14 @@ assets/gigastructure/lang/                              # названия ти�
 
 ## Сборка
 
-Нужен **JDK 25**.
+Нужен **JDK 25**. Обёртка Gradle лежит в корне, проекты собираются через `-p`:
 
 ```sh
-./gradlew build
+./gradlew -p giga-structure build   # -> giga-structure/build/libs/gigastructure-0.1.0.jar
+./gradlew -p giga-corridor build    # -> giga-corridor/build/libs/gigacorridor-0.1.0.jar
 ```
 
-Jar: `build/libs/gigastructure-0.1.0.jar` → положить в папку `mods` инстанса
-Fabric 26.1.2.
+Оба jar положить в папку `mods` инстанса Fabric 26.1.2.
 
 ## Ветки и релизы
 
