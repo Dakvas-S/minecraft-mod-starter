@@ -119,12 +119,14 @@ public final class CorridorReplicator {
 	private static void onLevelTick(ServerLevel level) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-		// Drop traps of players that left this level (respawned after death, disconnected...).
+		// Drop traps of players that left this level (respawned after death, disconnected...)
+		// and wipe the corridor they have generated so the void dimension stays clean.
 		Iterator<Map.Entry<UUID, Trap>> it = TRAPS.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<UUID, Trap> entry = it.next();
 			Trap trap = entry.getValue();
 			if (trap.dimension.equals(level.dimension()) && level.getPlayerByUUID(entry.getKey()) == null) {
+				clearGenerated(level, trap, pos);
 				it.remove();
 				LAST_CHECK_POS.remove(entry.getKey());
 				LAST_CHECK_TIME.remove(entry.getKey());
@@ -203,6 +205,22 @@ public final class CorridorReplicator {
 			trap.center = feet.immutable();
 			fillCube(level, trap, pos);
 		}
+	}
+
+	/**
+	 * Wipes every block the trap has generated (death/respawn or disconnect):
+	 * the void dimension returns to pure emptiness.
+	 */
+	private static void clearGenerated(ServerLevel level, Trap trap, BlockPos.MutableBlockPos pos) {
+		BlockState air = Blocks.AIR.defaultBlockState();
+		for (long key : trap.generated) {
+			BlockPos p = BlockPos.of(key);
+			pos.set(p.getX(), p.getY(), p.getZ());
+			if (!level.getBlockState(pos).isAir()) {
+				level.setBlock(pos, air, 2);
+			}
+		}
+		trap.generated.clear();
 	}
 
 	/**
