@@ -223,12 +223,20 @@ public final class CorridorReplicator {
 					if (y < minY || y > maxY) {
 						continue;
 					}
+					pos.set(x, y, z);
+					// Unbreakable bedrock layers at the very bottom and top of the world.
+					if (y == minY || y == maxY) {
+						BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
+						if (!level.getBlockState(pos).equals(bedrock)) {
+							level.setBlock(pos, bedrock, 3);
+						}
+						continue;
+					}
 					long key = BlockPos.asLong(x, y, z);
 					if (!trap.generated.add(key)) {
 						continue;   // already generated earlier: never overwrite
 					}
 					BlockState target = pattern(trap, x, y, z);
-					pos.set(x, y, z);
 					if (!level.getBlockState(pos).equals(target)) {
 						level.setBlock(pos, target, 3);
 					}
