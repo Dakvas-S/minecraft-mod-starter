@@ -242,6 +242,10 @@ public final class CorridorReplicator {
 		LAST_CHECK_POS.remove(moved.getUUID());
 		LAST_CHECK_TIME.remove(moved.getUUID());
 
+		GigaCorridorMod.LOGGER.info("Giga Corridor: trap activated for {} in {} at {}, axis={}, period={}",
+				moved.getName().getString(), VOID_DIMENSION.identifier(), trap.center,
+				trap.xAxis ? "X" : "Z", trap.period);
+
 		fillCube(voidLevel, trap, pos);
 	}
 
