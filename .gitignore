@@ -6,6 +6,7 @@ target/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
+!ready-mods/*.jar
 
 # Gradle
 .gradle/
