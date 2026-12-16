@@ -34,7 +34,11 @@ Fabric-мод для **Minecraft 26.1.2**, который добавляет в 
 
 ## Моды в репозитории
 
-Репозиторий содержит два независимых Fabric-мода (две папки, два jar):
+Репозиторий содержит независимые Fabric-моды (отдельные папки, отдельные jar):
+
+- **`giga-light/`** → `gigalight-0.1.0.jar` — **Giga Light**: невидимый неосязаемый блок света
+  `gigalight:purple_light` (уровень света 15, без коллизии, без модели; кладётся в креатив-
+  вкладку «Строительные блоки»).
 
 - **`giga-structure/`** → `gigastructure-0.1.0.jar` — типы миров **Giga Bridge** и **Giga Columns** (см. выше).
 - **`giga-corridor/`** → `gigacorridor-0.1.0.jar` — **Giga Corridor**: работает во всех типах миров.
@@ -48,7 +52,7 @@ Fabric-мод для **Minecraft 26.1.2**, который добавляет в 
 ## Готовые jar (без сборки)
 
 Если не хочешь собирать сам — готовые файлы лежат в папке [`ready-mods/`](ready-mods/README.md):
-`gigastructure-0.1.0.jar` и `gigacorridor-0.1.0.jar`. Скачай и положи в папку `mods`
+`gigastructure-0.1.0.jar`, `gigacorridor-0.1.0.jar`, `gigalight-0.1.0.jar`. Скачай и положи в папку `mods`
 Fabric-инстанса Minecraft 26.1.2 (нужен ещё Fabric API для 26.1.2).
 
 ## Как это устроено
@@ -91,9 +95,10 @@ assets/gigastructure/lang/                              # названия ти�
 ```sh
 ./gradlew -p giga-structure build   # -> giga-structure/build/libs/gigastructure-0.1.0.jar
 ./gradlew -p giga-corridor build    # -> giga-corridor/build/libs/gigacorridor-0.1.0.jar
+./gradlew -p giga-light build       # -> giga-light/build/libs/gigalight-0.1.0.jar
 ```
 
-Оба jar положить в папку `mods` инстанса Fabric 26.1.2.
+Оба jar положить в папку `mods` инстанса Fabric 26.1.2. (все собранные jar — в `ready-mods/`)
 
 ## Ветки и релизы
 
