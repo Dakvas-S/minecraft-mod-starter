@@ -6,7 +6,11 @@
 
 ## Проект
 
-- Мод: **Giga Structure** (Fabric, Minecraft **26.1.2**, Java **25**), версия 0.1.0
+- Моды (Fabric, Minecraft **26.1.2**, Java **25**, версия 0.1.0), независимые папки:
+  - `giga-structure/` — **Giga Structure**: типы миров Giga Bridge и Giga Columns;
+  - `giga-corridor/` — **Giga Corridor**: бесконечный коридор-ловушка;
+  - `giga-room/` — **Giga Room** (бывший Giga Light): бесконечная комната-ловушка,
+    триггер — блок `gigaroom:purple_light`, измерение `gigaroom:void`.
 - Репозиторий: https://github.com/Dakvas-S/minecraft-mod-starter (публичный)
 - Локально: `C:\Users\dakva\Documents\minecraft-mod-starter`
 - Тестовая установка Modrinth App: `Voxy (test for mods)` (Fabric 26.1.2, ~35 модов)
@@ -55,6 +59,31 @@ $env:PATH = "$env:JAVA_HOME\bin;" + $env:PATH
 - спавн под потолком: платформа на y=63 в (124, 124), respawn data ставится в
   `ServerLifecycleEvents.SERVER_STARTED` на (124, 64, 124).
 
+## Giga Room (`giga-room/`, id `gigaroom`)
+
+Бесконечная комната-ловушка (`room/RoomReplicator`), аналог Giga Corridor:
+
+- триггер — касание блока `gigaroom:purple_light` (`PurpleLightBlock.entityInside`);
+  блок невидимый/неосязаемый, свет 15, для теста отрисовывается фиолетовой
+  рамкой-моделью и имеет обводку выделения (`getShape` = полный куб);
+- телепорт в пустое измерение `gigaroom:void` (flat, `the_void`, без фич/структур),
+  затемнение экрана 30 тиков (`GigaRoomClient`);
+- комната — интерьер 7×7×7 из воздуха, оболочка 1 блок: стены между
+  сгенерированными комнатами — случайная каменная палитра (как у моста/колонн),
+  внешние грани и рёбра/углы — бедрок; сетка комнат с шагом 8;
+- в каждой комнате 1–3 факела в случайных местах — на полу (`minecraft:torch`) или
+  на стенах (`minecraft:wall_torch`), детерминированно по координатам комнаты; в
+  стартовой комнате клетка спавна игрока свободна;
+- при активации генерируются 7 комнат (центр + 6 соседей);
+- расширение — триггер `PlayerBlockBreakEvents.AFTER` при разрушении блока в
+  `gigaroom:void`: для затронутых комнат достраиваются недостающие 6 соседей,
+  старые комнаты не перезаписываются (кроме превращения фронтального бедрока в
+  каменную стену для прохода);
+- на `y == getMinY()` и `y == getMaxY()` — бедрок;
+- выход только смертью; очистка по `AFTER_DEATH`, `DISCONNECT`, fallback в тике
+  измерения; чанк подгружается перед стиранием;
+- подробности: `giga-room/PRINCIPLE.md`.
+
 ## Важные уроки
 
 - `WorldGenRegion` не даёт писать за пределы текущего чанка — фича строит только свой срез.
@@ -74,7 +103,7 @@ $env:PATH = "$env:JAVA_HOME\bin;" + $env:PATH
 
 ## Ветки и релизы
 
-- `main` — актуальный код (Giga Bridge + Giga Columns);
+- `main` — актуальный код (Giga Structure + Giga Corridor + Giga Room);
 - фичи — в коротких ветках `feature/...`, затем merge в `main` и удаление ветки;
 - теги: `archive/test-block-1.0.0`, `bridge-v1.0`, `bridge-stable-1.0`.
 

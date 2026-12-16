@@ -34,7 +34,17 @@ Fabric-мод для **Minecraft 26.1.2**, который добавляет в 
 
 ## Моды в репозитории
 
-Репозиторий содержит два независимых Fabric-мода (две папки, два jar):
+Репозиторий содержит независимые Fabric-моды (отдельные папки, отдельные jar):
+
+- **`giga-room/`** → `gigaroom-0.1.0.jar` — **Giga Room**: бесконечная комната-ловушка. Триггер —
+  блок `gigaroom:purple_light` (невидимый неосязаемый свет 15, для теста виден как фиолетовая
+  рамка-обводка; кладётся в креатив-вкладку «Строительные блоки»). Коснулся блока → телепорт
+  в пустое измерение `gigaroom:void` внутрь комнаты 7×7×7 из случайной каменной палитры (в каждой
+  комнате 1–3 факела в случайных местах — на полу или на стенах); вокруг генерируются 6 комнат, стены между
+  комнатами — каменная палитра, внешние грани и углы — бедрок.
+  При прокапывании в новую комнату достраиваются её недостающие соседи; старые комнаты не
+  заменяются. Выйти можно только смертью.
+  Подробнее: [giga-room/PRINCIPLE.md](giga-room/PRINCIPLE.md).
 
 - **`giga-structure/`** → `gigastructure-0.1.0.jar` — типы миров **Giga Bridge** и **Giga Columns** (см. выше).
 - **`giga-corridor/`** → `gigacorridor-0.1.0.jar` — **Giga Corridor**: работает во всех типах миров.
@@ -48,7 +58,7 @@ Fabric-мод для **Minecraft 26.1.2**, который добавляет в 
 ## Готовые jar (без сборки)
 
 Если не хочешь собирать сам — готовые файлы лежат в папке [`ready-mods/`](ready-mods/README.md):
-`gigastructure-0.1.0.jar` и `gigacorridor-0.1.0.jar`. Скачай и положи в папку `mods`
+`gigastructure-0.1.0.jar`, `gigacorridor-0.1.0.jar`, `gigaroom-0.1.0.jar`. Скачай и положи в папку `mods`
 Fabric-инстанса Minecraft 26.1.2 (нужен ещё Fabric API для 26.1.2).
 
 ## Как это устроено
@@ -63,6 +73,12 @@ giga-corridor/
   src/main/java/com/dakvas/gigacorridor/
     GigaCorridorMod.java            точка входа
     corridor/CorridorReplicator.java бесконечный коридор-ловушка
+giga-room/
+  src/main/java/com/dakvas/gigaroom/
+    GigaRoomMod.java                точка входа: блок Purple Light + менеджер комнат
+    block/PurpleLightBlock.java     невидимый блок-триггер и временная фиолетовая рамка
+    room/RoomReplicator.java        бесконечная комната-ловушка
+    client/GigaRoomClient.java      затемнение экрана при смене измерения
 ```
 
 Ресурсы:
@@ -91,9 +107,10 @@ assets/gigastructure/lang/                              # названия ти�
 ```sh
 ./gradlew -p giga-structure build   # -> giga-structure/build/libs/gigastructure-0.1.0.jar
 ./gradlew -p giga-corridor build    # -> giga-corridor/build/libs/gigacorridor-0.1.0.jar
+./gradlew -p giga-room build        # -> giga-room/build/libs/gigaroom-0.1.0.jar
 ```
 
-Оба jar положить в папку `mods` инстанса Fabric 26.1.2.
+Все jar положить в папку `mods` инстанса Fabric 26.1.2. (все собранные jar — в `ready-mods/`)
 
 ## Ветки и релизы
 
