@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "gigaroom",
+	"version": "${version}",
+	"name": "Giga Room",
+	"description": "Infinite room trap: touch the Purple Light block and get teleported into an endless 7x7x7 room complex that generates new rooms as you dig. Вайбкодинг — наше всё!",
+	"authors": [
+		"Dakvas"
+	],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dakvas.gigaroom.GigaRoomMod"
+		],
+		"client": [
+			"com.dakvas.gigaroom.client.GigaRoomClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
