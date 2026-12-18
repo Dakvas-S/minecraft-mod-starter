@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * телепортируется в пустое измерение {@code gigaroom:void} внутрь комнаты
  * 7×7×7 (воздух, 1–3 факела на полу или стенах). Вокруг комнаты в сетке с шагом 8 (комната 7 + общая стена 1)
  * генерируются 6 соседних комнат. Пространство между комнатами заполняется
- * случайными каменными блоками палитрой моста/колонн, внешние грани и рёбра —
+ * случайными фиолетовыми блоками (без шерсти), внешние грани и рёбра —
  * бедроком. Когда игрок прокапывает стену в соседнюю комнату, для неё
  * достраиваются недостающие соседние комнаты; старые комнаты не заменяются.</p>
  *
@@ -65,15 +65,15 @@ public final class RoomReplicator {
 	private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
 	private static final BlockState TORCH = Blocks.TORCH.defaultBlockState();
 	private static final BlockState[] PALETTE = {
-			Blocks.POLISHED_DIORITE.defaultBlockState(),
-			Blocks.CALCITE.defaultBlockState(),
-			Blocks.SMOOTH_QUARTZ.defaultBlockState(),
-			Blocks.QUARTZ_BLOCK.defaultBlockState(),
-			Blocks.WHITE_CONCRETE.defaultBlockState(),
-			Blocks.STRIPPED_PALE_OAK_WOOD.defaultBlockState(),
-			Blocks.STRIPPED_PALE_OAK_LOG.defaultBlockState()
+			Blocks.PURPUR_BLOCK.defaultBlockState(),
+			Blocks.PURPUR_PILLAR.defaultBlockState(),
+			Blocks.AMETHYST_BLOCK.defaultBlockState(),
+			Blocks.PURPLE_CONCRETE.defaultBlockState(),
+			Blocks.PURPLE_TERRACOTTA.defaultBlockState(),
+			Blocks.PURPLE_GLAZED_TERRACOTTA.defaultBlockState(),
+			Blocks.CRYING_OBSIDIAN.defaultBlockState()
 	};
-	private static final int[] WEIGHTS = {4, 3, 2, 2, 2, 2, 1};
+	private static final int[] WEIGHTS = {4, 3, 3, 2, 2, 1, 1};
 
 	private static final Map<UUID, Trap> TRAPS = new ConcurrentHashMap<>();
 	private static final Set<UUID> PENDING_ACTIVATIONS = ConcurrentHashMap.newKeySet();
@@ -501,7 +501,7 @@ public final class RoomReplicator {
 		return cleared;
 	}
 
-	/** Deterministic weighted random stone mix; same palette as Giga Bridge/Columns. */
+	/** Deterministic weighted random purple block mix (no wool). */
 	private static BlockState palette(int x, int y, int z) {
 		int total = 0;
 		for (int weight : WEIGHTS) {
